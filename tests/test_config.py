@@ -1,8 +1,8 @@
-import os
+﻿import os
 import unittest
 from unittest.mock import patch
 
-from fundakhanya.config import AppSettings, get_settings
+from fundakhaya.config import AppSettings, get_settings
 
 
 class ConfigTests(unittest.TestCase):
@@ -17,6 +17,8 @@ class ConfigTests(unittest.TestCase):
                 "APP_PAGE_ICON": "K",
                 "APP_BUTTON_LABEL": "Create",
                 "APP_SPINNER_MESSAGE": "Working...",
+                "FUNDAKHAYA_BACKEND_MODE": "a2a",
+                "FUNDAKHAYA_A2A_URL": "http://127.0.0.1:8010/a2a/execute",
             },
             clear=True,
         ):
@@ -32,10 +34,61 @@ class ConfigTests(unittest.TestCase):
                 page_icon="K",
                 button_label="Create",
                 spinner_message="Working...",
+                backend_mode="a2a",
+                a2a_url="http://127.0.0.1:8010/a2a/execute",
             ),
         )
 
-    def test_get_settings_requires_api_key(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
+    def test_get_settings_requires_api_key_in_direct_mode(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"FUNDAKHAYA_BACKEND_MODE": "direct"},
+            clear=True,
+        ):
             with self.assertRaises(ValueError):
                 get_settings(load_env=False)
+
+    def test_get_settings_allows_missing_api_key_in_a2a_mode(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "FUNDAKHAYA_BACKEND_MODE": "a2a",
+                "FUNDAKHAYA_A2A_URL": "http://localhost:8010/a2a/execute",
+            },
+            clear=True,
+        ):
+            settings = get_settings(load_env=False)
+
+        self.assertEqual(settings.google_api_key, "")
+        self.assertEqual(settings.backend_mode, "a2a")
+
+    def test_get_settings_rejects_invalid_backend_mode(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_API_KEY": "test-key",
+                "FUNDAKHAYA_BACKEND_MODE": "invalid-mode",
+            },
+            clear=True,
+        ):
+            with self.assertRaises(ValueError):
+                get_settings(load_env=False)
+
+    def test_get_settings_supports_legacy_backend_env_names(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "FUNDAKHANYA_BACKEND_MODE": "a2a",
+                "FUNDAKHANYA_A2A_URL": "http://127.0.0.1:8010/a2a/execute",
+            },
+            clear=True,
+        ):
+            settings = get_settings(load_env=False)
+
+        self.assertEqual(settings.backend_mode, "a2a")
+        self.assertEqual(settings.a2a_url, "http://127.0.0.1:8010/a2a/execute")
+
+
+if __name__ == "__main__":
+    unittest.main()
+

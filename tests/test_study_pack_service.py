@@ -1,7 +1,7 @@
-import unittest
+﻿import unittest
 
-from fundakhanya.models import StudyPackRequest
-from fundakhanya.study_pack_service import StudyPackService
+from fundakhaya.models import StudyPackRequest
+from fundakhaya.study_pack_service import StudyPackService
 
 
 class FakeClient:
@@ -44,3 +44,4 @@ class StudyPackServiceTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             service.generate_study_pack(StudyPackRequest(subject="Math", notes=" "))
+

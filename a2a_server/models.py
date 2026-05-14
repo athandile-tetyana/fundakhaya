@@ -1,4 +1,4 @@
-"""Request/response models used by the A2A server layer."""
+﻿"""Request/response models used by the A2A server layer."""
 
 from __future__ import annotations
 
@@ -73,3 +73,4 @@ class A2AExecuteRequest:
                 "notes_too_short",
                 f"Notes must be at least {MIN_NOTES_LENGTH} characters long.",
             )
+

@@ -1,4 +1,4 @@
-"""Thin wrapper around the Google GenAI client."""
+﻿"""Thin wrapper around the Google GenAI client."""
 
 from __future__ import annotations
 
@@ -23,3 +23,4 @@ class GemmaClient:
         if not text:
             raise RuntimeError("The model did not return any text.")
         return text
+

@@ -1,8 +1,8 @@
-"""Agent Card metadata for A2A discovery."""
+﻿"""Agent Card metadata for A2A discovery."""
 
 from __future__ import annotations
 
-AGENT_NAME = "FundaKhanya"
+AGENT_NAME = "FundaKhaya"
 AGENT_VERSION = "1.0.0"
 AGENT_DESCRIPTION = (
     "AI study coach for high school students. It explains notes, summarizes content, "
@@ -50,7 +50,7 @@ SKILLS = (
 
 
 def build_agent_card(base_url: str) -> dict:
-    """Build the A2A Agent Card for FundaKhanya."""
+    """Build the A2A Agent Card for FundaKhaya."""
 
     return {
         "protocolVersion": "1.0",
@@ -66,3 +66,4 @@ def build_agent_card(base_url: str) -> dict:
         "defaultOutputModes": ["application/json"],
         "skills": list(SKILLS),
     }
+

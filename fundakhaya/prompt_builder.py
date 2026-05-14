@@ -1,4 +1,4 @@
-"""Prompt builders for study-pack generation."""
+﻿"""Prompt builders for study-pack generation."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .models import StudyPackRequest
 
 STUDY_PACK_SYSTEM_PROMPT = (
-    "You are FundaKhanya, an AI study coach for high school students.\n\n"
+    "You are FundaKhaya, an AI study coach for high school students.\n\n"
     "Your job is to help students understand notes clearly and simply."
 )
 
@@ -65,3 +65,4 @@ def build_prompt(request: StudyPackRequest, task: StudyPackTask) -> str:
         f"Rules:\n{STUDY_PACK_RULES}\n\n"
         f"Notes:\n{request.notes.strip()}\n"
     )
+

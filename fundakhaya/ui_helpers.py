@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 MIN_NOTES_CHARACTERS = 120
 DEMO_SUBJECT = "Life Sciences"
@@ -21,10 +21,11 @@ def validate_student_input(subject: str, notes: str, min_notes_chars: int = MIN_
     if not clean_subject:
         return "Please enter a subject before generating your study pack."
     if not clean_notes:
-        return "Please paste your notes so FundaKhanya can help you study."
+        return "Please paste your notes so FundaKhaya can help you study."
     if len(clean_notes) < min_notes_chars:
         return (
             f"Your notes are a bit short. Add at least {min_notes_chars} characters "
             "so your study pack has better quality."
         )
     return None
+

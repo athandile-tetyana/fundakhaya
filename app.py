@@ -1,12 +1,14 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import streamlit as st
 
-from fundakhanya.config import DEFAULT_APP_TITLE, DEFAULT_PAGE_ICON, get_settings
-from fundakhanya.gemma_client import GemmaClient
-from fundakhanya.models import StudyPackRequest
-from fundakhanya.study_pack_service import StudyPackService
-from fundakhanya.ui_helpers import DEMO_NOTES, DEMO_SUBJECT, MIN_NOTES_CHARACTERS, validate_student_input
+from fundakhaya.a2a_client import A2AClient, A2AClientError, A2AServerUnavailableError
+from fundakhaya.backend import UnsupportedBackendModeError, generate_study_pack
+from fundakhaya.config import DEFAULT_APP_TITLE, DEFAULT_PAGE_ICON, get_settings
+from fundakhaya.gemma_client import GemmaClient
+from fundakhaya.models import StudyPackRequest
+from fundakhaya.study_pack_service import StudyPackService
+from fundakhaya.ui_helpers import DEMO_NOTES, DEMO_SUBJECT, MIN_NOTES_CHARACTERS, validate_student_input
 
 APP_STYLES = """
 <style>
@@ -104,6 +106,11 @@ def get_study_pack_service(api_key: str, model_name: str) -> StudyPackService:
     return StudyPackService(GemmaClient(api_key=api_key, model_name=model_name))
 
 
+@st.cache_resource(show_spinner=False)
+def get_a2a_client(a2a_url: str) -> A2AClient:
+    return A2AClient(endpoint_url=a2a_url)
+
+
 def initialize_state() -> None:
     if "subject_input" not in st.session_state:
         st.session_state.subject_input = ""
@@ -175,8 +182,10 @@ def main() -> None:
 
     st.markdown('<section class="fk-section-card">', unsafe_allow_html=True)
     st.subheader("Build Your Study Pack")
+    mode_label = "Direct backend" if settings.backend_mode == "direct" else "A2A backend"
+    st.caption(f"Current backend mode: {mode_label}")
     st.markdown(
-        "Paste your class notes below. FundaKhanya works best when your notes include key terms, "
+        "Paste your class notes below. FundaKhaya works best when your notes include key terms, "
         "definitions, and examples."
     )
 
@@ -213,13 +222,32 @@ def main() -> None:
         else:
             with st.spinner("Building your study pack. This may take up to 30 seconds..."):
                 try:
-                    service = get_study_pack_service(
-                        settings.google_api_key,
-                        settings.model_name,
-                    )
                     request = StudyPackRequest(subject=subject, notes=notes)
-                    st.session_state.results = service.generate_study_pack(request)
+                    service = None
+                    a2a_client = None
+                    if settings.backend_mode == "direct":
+                        service = get_study_pack_service(
+                            settings.google_api_key,
+                            settings.model_name,
+                        )
+                    elif settings.backend_mode == "a2a":
+                        a2a_client = get_a2a_client(settings.a2a_url)
+                    st.session_state.results = generate_study_pack(
+                        request=request,
+                        settings=settings,
+                        direct_service=service,
+                        a2a_client=a2a_client,
+                    )
                     st.success("Your study pack is ready.")
+                except A2AServerUnavailableError:
+                    st.error(
+                        "A2A mode is enabled, but the A2A server is not reachable. "
+                        f"Start the server first and try again: {settings.a2a_url}"
+                    )
+                except A2AClientError as exc:
+                    st.error(f"Study pack generation failed in A2A mode: {exc}")
+                except UnsupportedBackendModeError as exc:
+                    st.error(str(exc))
                 except Exception:
                     st.error(
                         "We could not generate your study pack right now. "
@@ -239,3 +267,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

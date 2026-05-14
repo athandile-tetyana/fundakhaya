@@ -1,8 +1,8 @@
-"""A2A execution layer that reuses the core study-pack service."""
+﻿"""A2A execution layer that reuses the core study-pack service."""
 
 from __future__ import annotations
 
-from fundakhanya.models import StudyPackRequest
+from fundakhaya.models import StudyPackRequest
 
 from .models import A2AExecuteRequest, A2AValidationError
 
@@ -59,3 +59,4 @@ class A2AExecutor:
         if request.request_id:
             response["request_id"] = request.request_id
         return response
+

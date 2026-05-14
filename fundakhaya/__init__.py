@@ -1,4 +1,4 @@
-"""FundaKhanya application package."""
+﻿"""FundaKhaya application package."""
 
 from .config import AppSettings, get_settings
 from .gemma_client import GemmaClient
@@ -13,3 +13,4 @@ __all__ = [
     "StudyPackService",
     "get_settings",
 ]
+

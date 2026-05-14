@@ -1,7 +1,7 @@
-import unittest
+﻿import unittest
 
-from fundakhanya.models import StudyPackRequest
-from fundakhanya.prompt_builder import STUDY_PACK_TASKS, build_prompt
+from fundakhaya.models import StudyPackRequest
+from fundakhaya.prompt_builder import STUDY_PACK_TASKS, build_prompt
 
 
 class PromptBuilderTests(unittest.TestCase):
@@ -11,8 +11,9 @@ class PromptBuilderTests(unittest.TestCase):
 
         prompt = build_prompt(request, task)
 
-        self.assertIn("FundaKhanya, an AI study coach", prompt)
+        self.assertIn("FundaKhaya, an AI study coach", prompt)
         self.assertIn("Subject: Life Sciences", prompt)
         self.assertIn("Task: Simple Explanation", prompt)
         self.assertIn(task.instruction, prompt)
         self.assertIn("Photosynthesis uses light.", prompt)
+

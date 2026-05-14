@@ -1,4 +1,4 @@
-import json
+﻿import json
 import threading
 import unittest
 from urllib.error import HTTPError
@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 
 from a2a_server.executor import A2AExecutor
 from a2a_server.server import A2ARequestHandler, ThreadingHTTPServer
-from fundakhanya.models import StudyPackResponse
+from fundakhaya.models import StudyPackResponse
 
 
 class FakeStudyPackService:
@@ -70,7 +70,7 @@ class A2AServerEndpointTests(unittest.TestCase):
     def test_get_agent_card(self) -> None:
         status, card = self._get_json("/.well-known/agent-card.json")
         self.assertEqual(status, 200)
-        self.assertEqual(card["name"], "FundaKhanya")
+        self.assertEqual(card["name"], "FundaKhaya")
         self.assertEqual(card["url"], self._url("/a2a/execute"))
 
     def test_execute_explain_notes(self) -> None:
@@ -176,3 +176,4 @@ class A2AServerEndpointTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["status"], "error")
         self.assertEqual(body["error"]["code"], "invalid_json")
+

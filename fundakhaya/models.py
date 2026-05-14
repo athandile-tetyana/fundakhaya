@@ -1,4 +1,4 @@
-"""Request and response models for study-pack generation."""
+﻿"""Request and response models for study-pack generation."""
 
 from __future__ import annotations
 
@@ -17,3 +17,4 @@ class StudyPackResponse:
     summary: str
     quiz_questions: str
     flashcards: str
+

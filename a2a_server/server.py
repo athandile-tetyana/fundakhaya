@@ -1,4 +1,4 @@
-"""Thin HTTP server exposing FundaKhanya as an A2A-compatible agent."""
+﻿"""Thin HTTP server exposing FundaKhaya as an A2A-compatible agent."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-from fundakhanya.config import get_settings
-from fundakhanya.gemma_client import GemmaClient
-from fundakhanya.study_pack_service import StudyPackService
+from fundakhaya.config import get_settings
+from fundakhaya.gemma_client import GemmaClient
+from fundakhaya.study_pack_service import StudyPackService
 
 from .agent_card import build_agent_card
 from .executor import A2AExecutor, A2AGenerationError
@@ -221,3 +221,4 @@ def run_server() -> None:
 
 if __name__ == "__main__":
     run_server()
+

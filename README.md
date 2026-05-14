@@ -1,6 +1,6 @@
-# FundaKhanya
+﻿# FundaKhaya
 
-FundaKhanya is a study helper for high school students with:
+FundaKhaya is a study helper for high school students with:
 - A Streamlit frontend for students.
 - An A2A-compatible server layer for agent-to-agent integrations.
 
@@ -36,19 +36,60 @@ Copy-Item .env.example .env
 4. Add your `GOOGLE_API_KEY` to `.env`.
 5. Keep `.env` local only. Never commit `.env` or API keys to git.
 
-## Run Streamlit App
+## Backend Modes
+
+Streamlit supports two backend modes:
+- `direct` (default): Streamlit calls `StudyPackService` directly.
+- `a2a`: Streamlit calls the A2A server over HTTP (`/a2a/execute`).
+
+Set these in `.env`:
+
+```env
+FUNDAKHAYA_BACKEND_MODE=direct
+FUNDAKHAYA_A2A_URL=http://localhost:8010/a2a/execute
+```
+
+Legacy `FUNDAKHANYA_*` environment variable names are still accepted for backward compatibility.
+
+In `direct` mode, `GOOGLE_API_KEY` is required in the Streamlit app environment.
+In `a2a` mode, the Streamlit app uses the A2A URL and does not require a local `GOOGLE_API_KEY`.
+
+## Run Streamlit App (Direct Mode)
+
+1. Set:
+
+```env
+FUNDAKHAYA_BACKEND_MODE=direct
+```
+
+2. Start Streamlit:
 
 ```powershell
 .\venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## Run A2A Server
+## Run Streamlit App (A2A Mode)
+
+1. Start the A2A server first:
 
 ```powershell
 .\venv\Scripts\python.exe -m a2a_server.server
 ```
 
-Default base URL is `http://127.0.0.1:8010`.
+2. Set:
+
+```env
+FUNDAKHAYA_BACKEND_MODE=a2a
+FUNDAKHAYA_A2A_URL=http://localhost:8010/a2a/execute
+```
+
+3. Start Streamlit:
+
+```powershell
+.\venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Default A2A base URL is `http://127.0.0.1:8010`.
 
 ## A2A Endpoints
 
@@ -100,3 +141,11 @@ Example error response shape:
 ```powershell
 .\venv\Scripts\python.exe -m unittest discover -s tests
 ```
+
+## Troubleshooting A2A Mode
+
+- If Streamlit shows an A2A connection error, confirm the server is running:
+  `.\venv\Scripts\python.exe -m a2a_server.server`
+- Confirm `FUNDAKHAYA_A2A_URL` points to a reachable execute endpoint.
+- Check server health in browser: `http://127.0.0.1:8010/health`
+

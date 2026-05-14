@@ -1,4 +1,4 @@
-import unittest
+﻿import unittest
 
 from a2a_server.models import A2AExecuteRequest, A2AValidationError
 
@@ -41,3 +41,4 @@ class A2AExecuteRequestModelTests(unittest.TestCase):
             request.validate()
 
         self.assertEqual(context.exception.code, "notes_too_short")
+

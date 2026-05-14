@@ -1,4 +1,4 @@
-"""Service layer for study-pack generation."""
+﻿"""Service layer for study-pack generation."""
 
 from __future__ import annotations
 
@@ -33,3 +33,4 @@ class StudyPackService:
             quiz_questions=results["quiz_questions"],
             flashcards=results["flashcards"],
         )
+

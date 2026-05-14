@@ -1,8 +1,8 @@
-import unittest
+﻿import unittest
 
 from a2a_server.executor import A2AExecutor
 from a2a_server.models import A2AExecuteRequest, A2AValidationError
-from fundakhanya.models import StudyPackResponse
+from fundakhaya.models import StudyPackResponse
 
 
 class FakeStudyPackService:
@@ -68,3 +68,4 @@ class A2AExecutorTests(unittest.TestCase):
             )
 
         self.assertEqual(context.exception.code, "unsupported_skill")
+

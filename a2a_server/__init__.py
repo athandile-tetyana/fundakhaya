@@ -1,4 +1,4 @@
-"""A2A server package for exposing FundaKhanya capabilities."""
+﻿"""A2A server package for exposing FundaKhaya capabilities."""
 
 from .agent_card import build_agent_card
 from .executor import A2AExecutor, A2AExecutionError, A2AGenerationError
@@ -12,3 +12,4 @@ __all__ = [
     "A2AExecutor",
     "build_agent_card",
 ]
+

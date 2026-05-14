@@ -1,6 +1,6 @@
-import unittest
+﻿import unittest
 
-from fundakhanya.ui_helpers import MIN_NOTES_CHARACTERS, validate_student_input
+from fundakhaya.ui_helpers import MIN_NOTES_CHARACTERS, validate_student_input
 
 
 class UiHelpersTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class UiHelpersTests(unittest.TestCase):
         error = validate_student_input("History", "   ")
         self.assertEqual(
             error,
-            "Please paste your notes so FundaKhanya can help you study.",
+            "Please paste your notes so FundaKhaya can help you study.",
         )
 
     def test_validate_student_input_checks_minimum_length(self) -> None:
@@ -34,3 +34,4 @@ class UiHelpersTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
