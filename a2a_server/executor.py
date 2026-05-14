@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from fundakhanya.models import StudyPackRequest
 
-from .models import A2AExecuteRequest
+from .models import A2AExecuteRequest, A2AValidationError
 
 
 class A2AExecutionError(ValueError):
     """Represents a request-level execution error for A2A calls."""
+
+
+class A2AGenerationError(RuntimeError):
+    """Represents a generation failure inside the study-pack pipeline."""
 
 
 class A2AExecutor:
@@ -27,15 +31,20 @@ class A2AExecutor:
         return self._SUPPORTED_SKILLS
 
     def execute(self, request: A2AExecuteRequest) -> dict:
-        skill = request.skill.strip()
-        if not skill:
-            raise A2AExecutionError("Skill is required.")
-        if skill not in self._SUPPORTED_SKILLS:
-            raise A2AExecutionError(f"Unsupported skill: {skill}")
+        request.validate()
+        skill = request.skill
 
-        study_pack = self._study_pack_service.generate_study_pack(
-            StudyPackRequest(subject=request.subject, notes=request.notes)
-        )
+        if skill not in self._SUPPORTED_SKILLS:
+            raise A2AValidationError("unsupported_skill", f"Unsupported skill: {skill}")
+
+        try:
+            study_pack = self._study_pack_service.generate_study_pack(
+                StudyPackRequest(subject=request.subject, notes=request.notes)
+            )
+        except ValueError as exc:
+            raise A2AValidationError("invalid_request", str(exc)) from exc
+        except Exception as exc:
+            raise A2AGenerationError("Failed to generate study pack content.") from exc
 
         if skill == "explain_notes":
             result = {"explanation": study_pack.explanation}
@@ -46,8 +55,7 @@ class A2AExecutor:
         else:
             result = {"flashcards": study_pack.flashcards}
 
-        return {
-            "request_id": request.request_id,
-            "skill": skill,
-            "result": result,
-        }
+        response = {"status": "success", "skill": skill, "result": result}
+        if request.request_id:
+            response["request_id"] = request.request_id
+        return response

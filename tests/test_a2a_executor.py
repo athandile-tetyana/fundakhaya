@@ -1,7 +1,7 @@
 import unittest
 
-from a2a_server.executor import A2AExecutionError, A2AExecutor
-from a2a_server.models import A2AExecuteRequest
+from a2a_server.executor import A2AExecutor
+from a2a_server.models import A2AExecuteRequest, A2AValidationError
 from fundakhanya.models import StudyPackResponse
 
 
@@ -34,6 +34,7 @@ class A2AExecutorTests(unittest.TestCase):
         )
 
         self.assertEqual(response["request_id"], "req-1")
+        self.assertEqual(response["status"], "success")
         self.assertEqual(response["skill"], "explain_notes")
         self.assertEqual(response["result"], {"explanation": "Simple explanation"})
         self.assertEqual(len(service.calls), 1)
@@ -49,16 +50,21 @@ class A2AExecutorTests(unittest.TestCase):
             )
         )
 
+        self.assertEqual(response["status"], "success")
+        self.assertEqual(response["skill"], "generate_quiz")
         self.assertEqual(response["result"], {"quiz_questions": "Q1: ... A1: ..."})
+        self.assertNotIn("request_id", response)
 
     def test_unsupported_skill_raises_error(self) -> None:
         executor = A2AExecutor(study_pack_service=FakeStudyPackService())
 
-        with self.assertRaises(A2AExecutionError):
+        with self.assertRaises(A2AValidationError) as context:
             executor.execute(
                 A2AExecuteRequest(
                     skill="unknown_skill",
                     subject="Math",
-                    notes="Algebra basics.",
+                    notes="Algebra basics and equations.",
                 )
             )
+
+        self.assertEqual(context.exception.code, "unsupported_skill")

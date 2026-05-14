@@ -16,7 +16,7 @@ The core study-pack engine is shared. Students enter a subject, paste notes, and
 2. Install dependencies:
 
 ```powershell
-pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 3. Create your local environment file:
@@ -26,17 +26,18 @@ Copy-Item .env.example .env
 ```
 
 4. Add your `GOOGLE_API_KEY` to `.env`.
+5. Keep `.env` local only. Never commit `.env` or API keys to git.
 
 ## Run Streamlit App
 
 ```powershell
-streamlit run app.py
+.\venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 ## Run A2A Server
 
 ```powershell
-python -m a2a_server.server
+.\venv\Scripts\python.exe -m a2a_server.server
 ```
 
 Default base URL is `http://127.0.0.1:8010`.
@@ -47,14 +48,47 @@ Default base URL is `http://127.0.0.1:8010`.
 - `POST /a2a/execute` - Execute one skill request
 - `GET /health` - Health check
 
-Example request:
+Open in browser:
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/a2a/execute -ContentType "application/json" -Body '{"skill":"explain_notes","subject":"Life Sciences","notes":"Photosynthesis is the process plants use to make food."}'
+```text
+http://127.0.0.1:8010/health
+http://127.0.0.1:8010/.well-known/agent-card.json
 ```
 
-## Test
+Example `POST /a2a/execute` request:
 
 ```powershell
-python -m unittest discover -s tests
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/a2a/execute -ContentType "application/json" -Body '{"request_id":"req-1001","skill":"explain_notes","input":{"subject":"Life Sciences","notes":"Photosynthesis is the process plants use to make food from sunlight, water, and carbon dioxide."}}'
+```
+
+Example success response shape:
+
+```json
+{
+  "status": "success",
+  "request_id": "req-1001",
+  "skill": "explain_notes",
+  "result": {
+    "explanation": "..."
+  }
+}
+```
+
+Example error response shape:
+
+```json
+{
+  "status": "error",
+  "request_id": "req-1001",
+  "error": {
+    "code": "missing_subject",
+    "message": "Subject is required."
+  }
+}
+```
+
+## Run Tests
+
+```powershell
+.\venv\Scripts\python.exe -m unittest discover -s tests
 ```
