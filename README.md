@@ -10,6 +10,14 @@ The core study-pack engine is shared. Students enter a subject, paste notes, and
 - Quiz questions
 - Flashcards
 
+## Student UI
+
+The Streamlit interface is now tuned for student testing with:
+- A polished hero section and clearer study-focused guidance
+- Better input validation (subject required, notes required, minimum notes length)
+- A one-click sample notes option for quick demos
+- Cleaner result tabs with copy-friendly output for revision notes
+
 ## Setup
 
 1. Create and activate a virtual environment.
