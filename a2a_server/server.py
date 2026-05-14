@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from fundakhaya.config import get_settings
 from fundakhaya.gemma_client import GemmaClient
+from fundakhaya.learning_service import LearningService
 from fundakhaya.study_pack_service import StudyPackService
 
 from .agent_card import build_agent_card
@@ -23,10 +24,13 @@ LOGGER.propagate = False
 
 def _create_executor() -> A2AExecutor:
     settings = get_settings()
-    service = StudyPackService(
-        GemmaClient(api_key=settings.google_api_key, model_name=settings.model_name)
+    client = GemmaClient(api_key=settings.google_api_key, model_name=settings.model_name)
+    study_pack_service = StudyPackService(client)
+    learning_service = LearningService(client, study_pack_service=study_pack_service)
+    return A2AExecutor(
+        study_pack_service=study_pack_service,
+        learning_service=learning_service,
     )
-    return A2AExecutor(study_pack_service=service)
 
 
 def _get_server_host() -> str:
@@ -221,4 +225,3 @@ def run_server() -> None:
 
 if __name__ == "__main__":
     run_server()
-

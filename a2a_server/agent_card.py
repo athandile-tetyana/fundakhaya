@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 AGENT_NAME = "FundaKhaya"
-AGENT_VERSION = "1.0.0"
+AGENT_VERSION = "1.1.0"
 AGENT_DESCRIPTION = (
-    "AI study coach for high school students. It explains notes, summarizes content, "
-    "creates quiz questions, and generates flashcards."
+    "AI learning coach for high school students. It supports study packs, hard question guidance, "
+    "practice question solving, and exam revision support."
 )
 
 SKILLS = (
@@ -46,6 +46,15 @@ SKILLS = (
         "inputModes": ["application/json"],
         "outputModes": ["application/json"],
     },
+    {
+        "id": "generate_learning_mode",
+        "name": "Generate Learning Mode",
+        "description": "Generate structured outputs for study pack, hard question, practice solving, or exam revision modes.",
+        "tags": ["education", "revision", "exam", "problem-solving"],
+        "examples": ["Help me solve this practice Mathematics question step by step."],
+        "inputModes": ["application/json"],
+        "outputModes": ["application/json"],
+    },
 )
 
 
@@ -66,4 +75,3 @@ def build_agent_card(base_url: str) -> dict:
         "defaultOutputModes": ["application/json"],
         "skills": list(SKILLS),
     }
-

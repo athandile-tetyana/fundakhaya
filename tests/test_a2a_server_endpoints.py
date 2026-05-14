@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 
 from a2a_server.executor import A2AExecutor
 from a2a_server.server import A2ARequestHandler, ThreadingHTTPServer
-from fundakhaya.models import StudyPackResponse
+from fundakhaya.models import LearningResponse, LearningSection, StudyPackResponse
 
 
 class FakeStudyPackService:
@@ -19,10 +19,27 @@ class FakeStudyPackService:
         )
 
 
+class FakeLearningService:
+    def generate_learning_response(self, request):
+        return LearningResponse(
+            mode=request.mode,
+            subject=request.subject,
+            difficulty=request.difficulty,
+            headline="Learning Mode Output",
+            sections=(
+                LearningSection(title="Section 1", content=f"Mode: {request.mode}"),
+                LearningSection(title="Section 2", content=f"Difficulty: {request.difficulty}"),
+            ),
+        )
+
+
 class A2AServerEndpointTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        A2ARequestHandler.executor = A2AExecutor(study_pack_service=FakeStudyPackService())
+        A2ARequestHandler.executor = A2AExecutor(
+            study_pack_service=FakeStudyPackService(),
+            learning_service=FakeLearningService(),
+        )
         cls._server = ThreadingHTTPServer(("127.0.0.1", 0), A2ARequestHandler)
         cls._port = cls._server.server_address[1]
         cls._thread = threading.Thread(target=cls._server.serve_forever, daemon=True)
@@ -107,27 +124,45 @@ class A2AServerEndpointTests(unittest.TestCase):
         status, body = self._post_json(
             {
                 "skill": "generate_quiz",
-                "subject": "Biology",
+                "subject": "Life Sciences",
                 "notes": "Cells contain organelles that perform specific functions.",
             }
         )
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "success")
         self.assertEqual(body["skill"], "generate_quiz")
-        self.assertEqual(body["result"], {"quiz_questions": "Quiz: Biology"})
+        self.assertEqual(body["result"], {"quiz_questions": "Quiz: Life Sciences"})
 
     def test_execute_generate_flashcards(self) -> None:
         status, body = self._post_json(
             {
                 "skill": "generate_flashcards",
-                "subject": "Math",
+                "subject": "Mathematics",
                 "notes": "Linear equations can be graphed as straight lines on a plane.",
             }
         )
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "success")
         self.assertEqual(body["skill"], "generate_flashcards")
-        self.assertEqual(body["result"], {"flashcards": "Flashcards: Math"})
+        self.assertEqual(body["result"], {"flashcards": "Flashcards: Mathematics"})
+
+    def test_execute_generate_learning_mode(self) -> None:
+        status, body = self._post_json(
+            {
+                "skill": "generate_learning_mode",
+                "input": {
+                    "mode": "solve_practice_question",
+                    "subject": "Mathematics",
+                    "difficulty": "Intermediate",
+                    "notes": "Solve: 2x + 4 = 12 and explain each step.",
+                },
+            }
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "success")
+        self.assertEqual(body["skill"], "generate_learning_mode")
+        self.assertEqual(body["result"]["mode"], "solve_practice_question")
+        self.assertEqual(len(body["result"]["sections"]), 2)
 
     def test_execute_unsupported_skill(self) -> None:
         status, body = self._post_json(
@@ -157,7 +192,7 @@ class A2AServerEndpointTests(unittest.TestCase):
         status, body = self._post_json(
             {
                 "skill": "summarize_notes",
-                "subject": "Chemistry",
+                "subject": "Physical Sciences",
                 "notes": "   ",
             }
         )
@@ -176,4 +211,3 @@ class A2AServerEndpointTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["status"], "error")
         self.assertEqual(body["error"]["code"], "invalid_json")
-

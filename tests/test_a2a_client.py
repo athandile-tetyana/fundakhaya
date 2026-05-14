@@ -5,6 +5,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from fundakhaya.a2a_client import A2AClient, A2AResponseError, A2AServerUnavailableError
+from fundakhaya.models import LearningRequest
 
 
 class _FakeResponse:
@@ -70,7 +71,36 @@ class A2AClientTests(unittest.TestCase):
                     "The Industrial Revolution changed economies and production.",
                 )
 
+    def test_generate_learning_response_parses_sections(self) -> None:
+        client = A2AClient("http://localhost:8010/a2a/execute")
+        payload = {
+            "status": "success",
+            "skill": "generate_learning_mode",
+            "result": {
+                "mode": "exam_revision",
+                "subject": "History",
+                "difficulty": "Intermediate",
+                "headline": "Exam Revision Kit",
+                "sections": [
+                    {"title": "Key Points", "content": "Point 1"},
+                    {"title": "Common Mistakes", "content": "Mistake 1"},
+                ],
+            },
+        }
+
+        with patch("fundakhaya.a2a_client.urlopen", return_value=_FakeResponse(payload)):
+            response = client.generate_learning_response(
+                LearningRequest(
+                    mode="exam_revision",
+                    subject="History",
+                    difficulty="Intermediate",
+                    input_text="Industrial Revolution causes and effects.",
+                )
+            )
+
+        self.assertEqual(response.mode, "exam_revision")
+        self.assertEqual(len(response.sections), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
-

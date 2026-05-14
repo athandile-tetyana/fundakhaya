@@ -10,7 +10,7 @@ class A2AAgentCardTests(unittest.TestCase):
         self.assertEqual(card["name"], "FundaKhaya")
         self.assertEqual(card["url"], "http://127.0.0.1:8010/a2a/execute")
         self.assertEqual(card["protocolVersion"], "1.0")
-        self.assertEqual(len(card["skills"]), 4)
+        self.assertEqual(len(card["skills"]), 5)
 
         skill_ids = {skill["id"] for skill in card["skills"]}
         self.assertEqual(
@@ -20,6 +20,7 @@ class A2AAgentCardTests(unittest.TestCase):
                 "summarize_notes",
                 "generate_quiz",
                 "generate_flashcards",
+                "generate_learning_mode",
             },
         )
 

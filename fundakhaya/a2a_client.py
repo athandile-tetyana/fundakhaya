@@ -7,7 +7,7 @@ import socket
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from .models import StudyPackResponse
+from .models import LearningRequest, LearningResponse, LearningSection, StudyPackResponse
 
 A2A_TIMEOUT_SECONDS = 30
 
@@ -67,6 +67,45 @@ class A2AClient:
         )
         raise A2AResponseError(message)
 
+    def execute_learning_mode(
+        self,
+        mode: str,
+        subject: str,
+        difficulty: str,
+        input_text: str,
+    ) -> dict:
+        payload = {
+            "skill": "generate_learning_mode",
+            "input": {
+                "mode": mode,
+                "subject": subject,
+                "difficulty": difficulty,
+                "notes": input_text,
+            },
+        }
+
+        try:
+            response_payload = self._post_json(payload)
+        except A2AServerUnavailableError:
+            raise
+        except A2AClientError:
+            raise
+        except Exception as exc:
+            raise A2AClientError("Failed to call A2A backend.") from exc
+
+        status = response_payload.get("status")
+        if status == "success":
+            result = response_payload.get("result")
+            if not isinstance(result, dict):
+                raise A2AResponseError("A2A backend returned an invalid learning response.")
+            return result
+
+        message = _extract_error_message(
+            response_payload,
+            "A2A backend returned an unexpected error.",
+        )
+        raise A2AResponseError(message)
+
     def explain_notes(self, subject: str, notes: str) -> str:
         result = self.execute_skill("explain_notes", subject, notes)
         explanation = str(result.get("explanation", "")).strip()
@@ -101,6 +140,40 @@ class A2AClient:
             summary=self.summarize_notes(subject, notes),
             quiz_questions=self.generate_quiz(subject, notes),
             flashcards=self.generate_flashcards(subject, notes),
+        )
+
+    def generate_learning_response(self, request: LearningRequest) -> LearningResponse:
+        result = self.execute_learning_mode(
+            mode=request.mode,
+            subject=request.subject,
+            difficulty=request.difficulty,
+            input_text=request.input_text,
+        )
+        sections_payload = result.get("sections")
+        if not isinstance(sections_payload, list):
+            raise A2AResponseError("A2A backend returned invalid learning sections.")
+
+        sections = []
+        for section in sections_payload:
+            if not isinstance(section, dict):
+                raise A2AResponseError("A2A backend returned malformed section data.")
+            title = str(section.get("title", "")).strip()
+            content = str(section.get("content", "")).strip()
+            if not title or not content:
+                raise A2AResponseError("A2A backend returned incomplete section content.")
+            sections.append(LearningSection(title=title, content=content))
+
+        if not sections:
+            raise A2AResponseError("A2A backend returned no learning sections.")
+
+        headline = str(result.get("headline", "")).strip() or "Learning Response"
+
+        return LearningResponse(
+            mode=str(result.get("mode", request.mode)).strip() or request.mode,
+            subject=str(result.get("subject", request.subject)).strip() or request.subject,
+            difficulty=str(result.get("difficulty", request.difficulty)).strip() or request.difficulty,
+            headline=headline,
+            sections=tuple(sections),
         )
 
     def _post_json(self, payload: dict) -> dict:
@@ -150,4 +223,3 @@ class A2AClient:
         if isinstance(payload, dict):
             return payload
         return None
-

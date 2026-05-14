@@ -1,14 +1,14 @@
 ﻿# FundaKhaya
 
-FundaKhaya is a study helper for high school students with:
+FundaKhaya is a learning helper for high school students with:
 - A Streamlit frontend for students.
 - An A2A-compatible server layer for agent-to-agent integrations.
 
-The core study-pack engine is shared. Students enter a subject, paste notes, and get:
-- A simple explanation
-- A summary
-- Quiz questions
-- Flashcards
+The core engine supports multiple learning modes:
+- Study Pack Mode: simple explanation, summary, quiz questions, flashcards
+- Explain a Hard Question: concept breakdown and guided steps
+- Solve Practice Question: step-by-step solving with reasoning
+- Exam Revision Mode: key points, likely questions, common mistakes, memory tips
 
 ## Student UI
 
