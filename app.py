@@ -1,14 +1,32 @@
 ﻿from __future__ import annotations
 
+import logging
+
 import streamlit as st
 
 from fundakhaya.a2a_client import A2AClient, A2AClientError, A2AServerUnavailableError
-from fundakhaya.backend import UnsupportedBackendModeError, generate_study_pack
+from fundakhaya.backend import UnsupportedBackendModeError, generate_learning_response
 from fundakhaya.config import DEFAULT_APP_TITLE, DEFAULT_PAGE_ICON, get_settings
 from fundakhaya.gemma_client import GemmaClient
-from fundakhaya.models import StudyPackRequest
+from fundakhaya.learning_service import LearningService, LearningValidationError
+from fundakhaya.models import LearningRequest
 from fundakhaya.study_pack_service import StudyPackService
-from fundakhaya.ui_helpers import DEMO_NOTES, DEMO_SUBJECT, MIN_NOTES_CHARACTERS, validate_student_input
+from fundakhaya.ui_helpers import (
+    DEMO_DIFFICULTY,
+    DEMO_SUBJECT,
+    MIN_INPUT_CHARACTERS,
+    MODE_HELP_TEXT,
+    MODE_INPUT_LABEL,
+    MODE_INPUT_PLACEHOLDER,
+    get_demo_input,
+    get_difficulty_options,
+    get_mode_label,
+    get_mode_options,
+    get_subject_options,
+    validate_learning_input,
+)
+
+LOGGER = logging.getLogger(__name__)
 
 APP_STYLES = """
 <style>
@@ -70,12 +88,6 @@ APP_STYLES = """
         box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
     }
 
-    .fk-helper {
-        margin-top: 0.2rem;
-        color: #475569;
-        font-size: 0.92rem;
-    }
-
     .fk-footer {
         margin-top: 1.8rem;
         margin-bottom: 0.3rem;
@@ -107,33 +119,46 @@ def get_study_pack_service(api_key: str, model_name: str) -> StudyPackService:
 
 
 @st.cache_resource(show_spinner=False)
+def get_learning_service(api_key: str, model_name: str) -> LearningService:
+    client = GemmaClient(api_key=api_key, model_name=model_name)
+    study_pack_service = StudyPackService(client)
+    return LearningService(client, study_pack_service=study_pack_service)
+
+
+@st.cache_resource(show_spinner=False)
 def get_a2a_client(a2a_url: str) -> A2AClient:
     return A2AClient(endpoint_url=a2a_url)
 
 
 def initialize_state() -> None:
+    if "mode_input" not in st.session_state:
+        st.session_state.mode_input = "study_pack"
     if "subject_input" not in st.session_state:
-        st.session_state.subject_input = ""
-    if "notes_input" not in st.session_state:
-        st.session_state.notes_input = ""
+        st.session_state.subject_input = DEMO_SUBJECT
+    if "difficulty_input" not in st.session_state:
+        st.session_state.difficulty_input = DEMO_DIFFICULTY
+    if "input_text_input" not in st.session_state:
+        st.session_state.input_text_input = ""
     if "results" not in st.session_state:
         st.session_state.results = None
 
 
-def load_demo_notes() -> None:
+def load_demo_input() -> None:
+    selected_mode = st.session_state.mode_input
     st.session_state.subject_input = DEMO_SUBJECT
-    st.session_state.notes_input = DEMO_NOTES
+    st.session_state.difficulty_input = DEMO_DIFFICULTY
+    st.session_state.input_text_input = get_demo_input(selected_mode)
 
 
 def render_hero(app_title: str) -> None:
     st.markdown(
         f"""
         <section class="fk-hero">
-            <span class="fk-pill">Student Study Assistant</span>
+            <span class="fk-pill">Student Learning Assistant</span>
             <h1>{app_title}</h1>
             <p>
-                Turn class notes into a full study pack in seconds: simple explanations, summaries,
-                quiz questions, and flashcards that help you revise with confidence.
+                Switch between study packs, hard-question help, step-by-step practice solving,
+                and exam revision support across multiple school subjects.
             </p>
         </section>
         """,
@@ -143,28 +168,18 @@ def render_hero(app_title: str) -> None:
 
 def render_results(results) -> None:
     st.divider()
-    st.subheader("Your Study Pack")
+    st.subheader(results.headline)
+    st.caption(
+        f"Mode: {get_mode_label(results.mode)} | Subject: {results.subject} | Difficulty: {results.difficulty}"
+    )
     st.caption("Tip: Use the copy icon in each code block to save sections into your own notes app.")
 
-    tab1, tab2, tab3, tab4 = st.tabs(
-        ["Simple Explanation", "Summary", "Quiz Questions", "Flashcards"]
-    )
+    tab_titles = [section.title for section in results.sections]
+    tabs = st.tabs(tab_titles)
 
-    with tab1:
-        st.markdown("Learn the topic in easier language.")
-        st.code(results.explanation, language="markdown")
-
-    with tab2:
-        st.markdown("Review the key points quickly before tests.")
-        st.code(results.summary, language="markdown")
-
-    with tab3:
-        st.markdown("Use these questions for active recall practice.")
-        st.code(results.quiz_questions, language="markdown")
-
-    with tab4:
-        st.markdown("Revise with quick question-answer cards.")
-        st.code(results.flashcards, language="markdown")
+    for tab, section in zip(tabs, results.sections):
+        with tab:
+            st.code(section.content, language="markdown")
 
 
 def main() -> None:
@@ -181,76 +196,104 @@ def main() -> None:
     render_hero(settings.app_title)
 
     st.markdown('<section class="fk-section-card">', unsafe_allow_html=True)
-    st.subheader("Build Your Study Pack")
+    st.subheader("Build Your Learning Session")
     mode_label = "Direct backend" if settings.backend_mode == "direct" else "A2A backend"
     st.caption(f"Current backend mode: {mode_label}")
-    st.markdown(
-        "Paste your class notes below. FundaKhaya works best when your notes include key terms, "
-        "definitions, and examples."
-    )
 
-    left_col, right_col = st.columns([3, 1])
-    with left_col:
-        subject = st.text_input(
-            "Subject",
-            key="subject_input",
-            placeholder="Example: Life Sciences",
+    mode_col, subject_col, difficulty_col = st.columns(3)
+    with mode_col:
+        mode = st.selectbox(
+            "Learning Mode",
+            options=get_mode_options(),
+            format_func=get_mode_label,
+            key="mode_input",
         )
-    with right_col:
-        st.markdown("<div style='height: 1.85rem;'></div>", unsafe_allow_html=True)
-        st.button("Use Sample Notes", on_click=load_demo_notes, use_container_width=True)
+    with subject_col:
+        subject = st.selectbox(
+            "Subject",
+            options=get_subject_options(),
+            key="subject_input",
+        )
+    with difficulty_col:
+        difficulty = st.selectbox(
+            "Difficulty",
+            options=get_difficulty_options(),
+            key="difficulty_input",
+        )
 
-    notes = st.text_area(
-        "Study Notes",
-        key="notes_input",
-        height=240,
-        placeholder=(
-            "Example: Photosynthesis happens in chloroplasts... "
-            "Include important terms, steps, and examples from class."
-        ),
-    )
+    st.markdown(MODE_HELP_TEXT[mode])
+
+    content_col, action_col = st.columns([4, 1])
+    with content_col:
+        input_text = st.text_area(
+            MODE_INPUT_LABEL[mode],
+            key="input_text_input",
+            height=260,
+            placeholder=MODE_INPUT_PLACEHOLDER[mode],
+        )
+    with action_col:
+        st.markdown("<div style='height: 1.9rem;'></div>", unsafe_allow_html=True)
+        st.button("Use Sample Input", on_click=load_demo_input, use_container_width=True)
+
     st.caption(
-        f"Aim for at least {MIN_NOTES_CHARACTERS} characters so your results are more accurate and useful."
+        f"Aim for at least {MIN_INPUT_CHARACTERS} characters so your learning output is more accurate and useful."
     )
 
-    generate_clicked = st.button("Generate My Full Study Pack", use_container_width=True, type="primary")
+    generate_clicked = st.button("Generate Learning Support", use_container_width=True, type="primary")
 
     if generate_clicked:
-        validation_error = validate_student_input(subject, notes)
+        validation_error = validate_learning_input(mode, subject, difficulty, input_text)
         if validation_error:
             st.warning(validation_error)
         else:
-            with st.spinner("Building your study pack. This may take up to 30 seconds..."):
+            with st.spinner("Building your learning support. This may take up to 30 seconds..."):
                 try:
-                    request = StudyPackRequest(subject=subject, notes=notes)
-                    service = None
+                    request = LearningRequest(
+                        mode=mode,
+                        subject=subject,
+                        difficulty=difficulty,
+                        input_text=input_text,
+                    )
+
+                    direct_learning_service = None
                     a2a_client = None
                     if settings.backend_mode == "direct":
-                        service = get_study_pack_service(
+                        direct_learning_service = get_learning_service(
                             settings.google_api_key,
                             settings.model_name,
                         )
                     elif settings.backend_mode == "a2a":
                         a2a_client = get_a2a_client(settings.a2a_url)
-                    st.session_state.results = generate_study_pack(
+
+                    st.session_state.results = generate_learning_response(
                         request=request,
                         settings=settings,
-                        direct_service=service,
+                        direct_learning_service=direct_learning_service,
                         a2a_client=a2a_client,
                     )
-                    st.success("Your study pack is ready.")
+                    st.success("Your learning support is ready.")
+                except LearningValidationError as exc:
+                    st.warning(str(exc))
                 except A2AServerUnavailableError:
                     st.error(
                         "A2A mode is enabled, but the A2A server is not reachable. "
                         f"Start the server first and try again: {settings.a2a_url}"
                     )
                 except A2AClientError as exc:
-                    st.error(f"Study pack generation failed in A2A mode: {exc}")
+                    st.error(f"Learning generation failed in A2A mode: {exc}")
                 except UnsupportedBackendModeError as exc:
                     st.error(str(exc))
-                except Exception:
+                except Exception as exc:
+                    LOGGER.exception(
+                        "Learning support generation failed. backend_mode=%s mode=%s subject=%s difficulty=%s error=%s",
+                        settings.backend_mode,
+                        mode,
+                        subject,
+                        difficulty,
+                        type(exc).__name__,
+                    )
                     st.error(
-                        "We could not generate your study pack right now. "
+                        "We could not generate learning support right now. "
                         "Please try again in a moment."
                     )
 
@@ -267,4 +310,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
