@@ -6,6 +6,8 @@ import logging
 
 from google import genai
 
+from .security_utils import sanitize_error_message
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -50,6 +52,7 @@ class GemmaClient:
             raise ValueError("An API key is required to create the Gemma client.")
 
         self._model_name = model_name
+        self._api_key = api_key  # Store for sanitization purposes
         self._client = genai.Client(api_key=api_key)
 
     def generate_text(self, prompt: str) -> str:
@@ -60,10 +63,13 @@ class GemmaClient:
             )
             return _extract_text(response)
         except Exception as exc:
+            # Sanitize error message to prevent API key exposure
+            sanitized_msg = sanitize_error_message(exc, self._api_key)
             LOGGER.exception(
-                "Gemma generation failed. model=%s prompt_chars=%s error=%s",
+                "Gemma generation failed. model=%s prompt_chars=%s error_type=%s sanitized_error=%s",
                 self._model_name,
                 len(prompt),
                 type(exc).__name__,
+                sanitized_msg,
             )
             raise

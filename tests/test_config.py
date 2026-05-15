@@ -10,7 +10,7 @@ class ConfigTests(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "GOOGLE_API_KEY": "test-key",
+                "GEMINI_API_KEY": "test-key",
                 "GEMMA_MODEL": "test-model",
                 "APP_TITLE": "Custom Title",
                 "APP_SUBTITLE": "Custom Subtitle",
@@ -39,6 +39,33 @@ class ConfigTests(unittest.TestCase):
             ),
         )
 
+    def test_get_settings_prefers_gemini_api_key(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "gemini-key",
+                "GOOGLE_API_KEY": "google-key",
+                "FUNDAKHAYA_BACKEND_MODE": "a2a",
+            },
+            clear=True,
+        ):
+            settings = get_settings(load_env=False)
+
+        self.assertEqual(settings.google_api_key, "gemini-key")
+
+    def test_get_settings_falls_back_to_google_api_key(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "GOOGLE_API_KEY": "google-key",
+                "FUNDAKHAYA_BACKEND_MODE": "a2a",
+            },
+            clear=True,
+        ):
+            settings = get_settings(load_env=False)
+
+        self.assertEqual(settings.google_api_key, "google-key")
+
     def test_get_settings_requires_api_key_in_direct_mode(self) -> None:
         with patch.dict(
             os.environ,
@@ -66,7 +93,7 @@ class ConfigTests(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "GOOGLE_API_KEY": "test-key",
+                "GEMINI_API_KEY": "test-key",
                 "FUNDAKHAYA_BACKEND_MODE": "invalid-mode",
             },
             clear=True,

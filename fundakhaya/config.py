@@ -56,10 +56,15 @@ def get_settings(*, load_env: bool = True) -> AppSettings:
 
     backend_mode = _read_backend_mode()
 
-    google_api_key = os.getenv("GOOGLE_API_KEY", "").strip()
+    # Prefer GEMINI_API_KEY over GOOGLE_API_KEY for backward compatibility
+    google_api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not google_api_key:
+        google_api_key = os.getenv("GOOGLE_API_KEY", "").strip()
+    
     if backend_mode == "direct" and not google_api_key:
         raise ValueError(
-            "GOOGLE_API_KEY is required in direct mode. Add it to your environment or .env file."
+            "GEMINI_API_KEY (or GOOGLE_API_KEY) is required in direct mode. "
+            "Add it to your environment or .env file."
         )
 
     return AppSettings(
