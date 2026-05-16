@@ -30,9 +30,9 @@ def sanitize_api_key(text: str, api_key: str | None = None) -> str:
     # Pattern: sequences of 20+ alphanumeric characters, dashes, or underscores
     # that might be API keys (e.g., AIzaSy..., sk-...)
     patterns = [
-        r'\bAIza[A-Za-z0-9_-]{35,}\b',  # Google API keys
-        r'\bsk-[A-Za-z0-9]{20,}\b',      # OpenAI-style keys
-        r'\b[A-Za-z0-9_-]{32,}\b',       # Generic long alphanumeric strings
+        r'\bAIzaSy[A-Za-z0-9_-]{15,}\b',  # Google API keys (AIzaSy + 15+ chars)
+        r'\bsk-[A-Za-z0-9]{20,}\b',        # OpenAI-style keys
+        r'\b[A-Za-z0-9_-]{32,}\b',         # Generic long alphanumeric strings
     ]
     
     for pattern in patterns:
